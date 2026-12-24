@@ -4,6 +4,7 @@ const Product = require("../models/Product");
 const Visit = require("../models/Visit");
 const User = require("../models/User");
 const Feedback = require("../models/Feedback");
+const Testimonial = require("../models/Testimonial");
 const cloudinary = require("cloudinary").v2;
 const twilio = require("twilio");
 
@@ -225,6 +226,18 @@ router.post("/analytics/track", async (req, res) => {
   } catch (error) {
     console.error("Error tracking analytics:", error);
     res.status(500).json({ error: "Failed to track visit" });
+  }
+});
+
+// Landing page testimonials
+router.get("/testimonials", async (req, res) => {
+  try {
+    const testimonials = await Testimonial.find({ isActive: true })
+      .sort({ sortOrder: 1, createdAt: -1 })
+      .lean();
+    res.json(testimonials);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch testimonials" });
   }
 });
 

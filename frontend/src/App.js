@@ -9,6 +9,7 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import ContactUs from "./pages/ContactUs";
 import Upgrade from "./pages/Upgrade";
+import ElegantLandingPage from "./pages/ElegantLandingPage.jsx";
 
 export default function App() {
   useEffect(() => {
@@ -22,7 +23,7 @@ export default function App() {
         <Route path="/admin" element={<AdminDashboard />} />{" "}
         <Route path="/store" element={<GeneralStore />} />{" "}
         <Route path="/store/:slug" element={<Store />} />{" "}
-        <Route path="/" element={<LandingPage />} />{" "}
+        <Route path="/" element={<ElegantLandingPage />} />{" "}
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />{" "}
         <Route path="/terms-of-service" element={<TermsOfService />} />{" "}
         <Route path="/contact-us" element={<ContactUs />} />{" "}

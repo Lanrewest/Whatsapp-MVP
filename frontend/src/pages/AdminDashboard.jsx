@@ -14,6 +14,7 @@ export default function AdminDashboard() {
     todayStore: 0,
     hourlyData: [],
     feedback: [],
+    testimonials: [],
     products: [],
     topStores: [],
     topProducts: [],
@@ -52,6 +53,9 @@ export default function AdminDashboard() {
   const [showNewProductForm, setShowNewProductForm] = useState(false);
   const [newProductForm, setNewProductForm] = useState({ name: "", price: "", traderPhone: "", category: "General", imageUrl: "", imageUrls: [] });
   const [productStatusFilter, setProductStatusFilter] = useState("all");
+  const [newTestimonial, setNewTestimonial] = useState({ sellerName: "", businessName: "", quote: "", imageUrl: "", isActive: true, sortOrder: 0 });
+  const [editingTestimonialId, setEditingTestimonialId] = useState(null);
+  const [testimonialDraft, setTestimonialDraft] = useState({ sellerName: "", businessName: "", quote: "", imageUrl: "", isActive: true, sortOrder: 0 });
 
   // State for collapsible sections
   const [collapsed, setCollapsed] = useState({
@@ -62,6 +66,7 @@ export default function AdminDashboard() {
     traders: false,
     products: false,
     feedback: false,
+    testimonials: false,
   });
 
   const toggleSection = (section) => {
@@ -192,6 +197,16 @@ export default function AdminDashboard() {
     }
   };
 
+  const createTestimonial = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(`${API_URL}/api/admin/testimonials`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newTestimonial) });
+      if (!res.ok) throw new Error("Unable to create testimonial");
+      setNewTestimonial({ sellerName: "", businessName: "", quote: "", imageUrl: "", isActive: true, sortOrder: 0 });
+      fetchStats();
+    } catch (err) { alert(err.message); }
+  };
+
   const updateTraderStatus = async (traderId, updates) => {
     try {
       const res = await fetch(`${API_URL}/api/admin/traders/${traderId}`, {
@@ -205,6 +220,15 @@ export default function AdminDashboard() {
       console.error(err);
       alert('❌ Unable to update trader status.');
     }
+  };
+
+  const deleteTestimonial = async (id) => {
+    if (!window.confirm("Delete this testimonial?")) return;
+    try {
+      const res = await fetch(`${API_URL}/api/admin/testimonials/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Unable to delete testimonial");
+      fetchStats();
+    } catch (err) { alert(err.message); }
   };
 
   const startEditTrader = (trader) => {
@@ -252,6 +276,32 @@ export default function AdminDashboard() {
   const cancelEditProduct = () => {
     setEditingProductId(null);
     setProductDraft({ name: "", price: "", category: "General", imageUrl: "", imageUrls: [] });
+  };
+
+  const startEditTestimonial = (testimonial) => {
+    setEditingTestimonialId(testimonial._id);
+    setTestimonialDraft({
+      sellerName: testimonial.sellerName || "",
+      businessName: testimonial.businessName || "",
+      quote: testimonial.quote || "",
+      imageUrl: testimonial.imageUrl || "",
+      isActive: testimonial.isActive !== false,
+      sortOrder: testimonial.sortOrder || 0
+    });
+  };
+
+  const cancelEditTestimonial = () => {
+    setEditingTestimonialId(null);
+    setTestimonialDraft({ sellerName: "", businessName: "", quote: "", imageUrl: "", isActive: true, sortOrder: 0 });
+  };
+
+  const saveTestimonial = async (id) => {
+    try {
+      const res = await fetch(`${API_URL}/api/admin/testimonials/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(testimonialDraft) });
+      if (!res.ok) throw new Error("Unable to update testimonial");
+      setEditingTestimonialId(null);
+      fetchStats();
+    } catch (err) { alert(err.message); }
   };
 
   const removeProductImage = (urlToRemove) => {
@@ -1114,6 +1164,56 @@ export default function AdminDashboard() {
         </div>
         )}
       </div>
+
+      {/* Testimonials Management Section */}
+      <div style={collapsibleCardStyle}>
+        <div style={sectionHeaderStyle} onClick={() => toggleSection('testimonials')}>
+          <h3 style={{ margin: 0 }}>🌟 Customer Testimonials</h3>
+          <span>{collapsed.testimonials ? '➕' : '➖'}</span>
+        </div>
+
+        {!collapsed.testimonials && (
+          <div style={{ marginTop: '1rem' }}>
+            <form onSubmit={createTestimonial} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', padding: '12px', background: '#f8faf8', borderRadius: '8px' }}>
+              <input required placeholder="Seller name" value={newTestimonial.sellerName} onChange={e => setNewTestimonial(v => ({ ...v, sellerName: e.target.value }))} style={{ padding: '9px' }} />
+              <input placeholder="Business name" value={newTestimonial.businessName} onChange={e => setNewTestimonial(v => ({ ...v, businessName: e.target.value }))} style={{ padding: '9px' }} />
+              <input placeholder="Photo URL (optional)" value={newTestimonial.imageUrl} onChange={e => setNewTestimonial(v => ({ ...v, imageUrl: e.target.value }))} style={{ padding: '9px' }} />
+              <input type="number" placeholder="Display order" value={newTestimonial.sortOrder} onChange={e => setNewTestimonial(v => ({ ...v, sortOrder: e.target.value }))} style={{ padding: '9px' }} />
+              <textarea required placeholder="Seller testimony" value={newTestimonial.quote} onChange={e => setNewTestimonial(v => ({ ...v, quote: e.target.value }))} style={{ padding: '9px', gridColumn: '1 / -1', minHeight: '80px' }} />
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><input type="checkbox" checked={newTestimonial.isActive} onChange={e => setNewTestimonial(v => ({ ...v, isActive: e.target.checked }))} /> Active</label>
+              <button type="submit" style={{ ...btnStyle('#075e54'), justifySelf: 'start' }}>Add testimonial</button>
+            </form>
+
+            <div style={{ display: 'grid', gap: '10px', marginTop: '14px' }}>
+              {(stats.testimonials || []).map(item => (
+                <div key={item._id} style={{ border: '1px solid #e5e9e6', borderRadius: '8px', padding: '12px' }}>
+                  {editingTestimonialId === item._id ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
+                      <input value={testimonialDraft.sellerName} onChange={e => setTestimonialDraft(v => ({ ...v, sellerName: e.target.value }))} style={{ padding: '8px' }} />
+                      <input value={testimonialDraft.businessName} onChange={e => setTestimonialDraft(v => ({ ...v, businessName: e.target.value }))} style={{ padding: '8px' }} />
+                      <input type="number" value={testimonialDraft.sortOrder} onChange={e => setTestimonialDraft(v => ({ ...v, sortOrder: e.target.value }))} style={{ padding: '8px' }} />
+                      <textarea value={testimonialDraft.quote} onChange={e => setTestimonialDraft(v => ({ ...v, quote: e.target.value }))} style={{ padding: '8px', gridColumn: '1 / -1', minHeight: '70px' }} />
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><input type="checkbox" checked={testimonialDraft.isActive} onChange={e => setTestimonialDraft(v => ({ ...v, isActive: e.target.checked }))} /> Active</label>
+                      <div><button onClick={() => saveTestimonial(item._id)} style={btnStyle('#075e54')}>Save</button>{' '}<button onClick={() => setEditingTestimonialId(null)} style={btnStyle('#777')}>Cancel</button></div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                        <strong>{item.sellerName}{item.businessName ? ` — ${item.businessName}` : ''}</strong>
+                        <span style={{ color: item.isActive ? '#138a50' : '#999' }}>{item.isActive ? 'Active' : 'Hidden'} · Order {item.sortOrder || 0}</span>
+                      </div>
+                      <p style={{ color: '#555', lineHeight: 1.6 }}>{item.quote}</p>
+                      <button onClick={() => { setEditingTestimonialId(item._id); setTestimonialDraft({ sellerName: item.sellerName || '', businessName: item.businessName || '', quote: item.quote || '', imageUrl: item.imageUrl || '', isActive: item.isActive !== false, sortOrder: item.sortOrder || 0 }); }} style={btnStyle('#1d9bf0')}>Edit</button>{' '}
+                      <button onClick={() => deleteTestimonial(item._id)} style={btnStyle('#b33a3a')}>Delete</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {(stats.testimonials || []).length === 0 && <p>No testimonials added yet.</p>}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -1239,21 +1339,24 @@ const sectionHeaderStyle = {
 const chartCardStyle = {
   background: '#fff',
   padding: '1.5rem',
-  borderRadius: '12px',
-  boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-  display: 'flex',
-  flexDirection: 'column'
+  borderRadius: '8px',
+  boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
 };
 
-function btnStyle(bg, color = 'white') {
+
+function btnStyle(bgColor, textColor = 'white') {
   return {
-    background: bg,
-    color: color,
+    background: bgColor,
+    color: textColor,
     border: 'none',
-    padding: '6px 12px',
+    padding: '10px 15px',
     borderRadius: '6px',
     cursor: 'pointer',
-    marginRight: '8px',
-    fontSize: '0.8rem'
+    fontWeight: 'bold',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '5px',
+    transition: 'background 0.3s',
   };
 }

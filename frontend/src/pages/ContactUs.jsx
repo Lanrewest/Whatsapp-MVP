@@ -17,18 +17,18 @@ export default function ContactUs() {
         <p style={{ fontSize: "1.1rem", marginBottom: "20px" }}>
           Have questions or need help with your store? Reach out to us directly on WhatsApp!
         </p>
-        
-        <a 
-          href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=Hello%20Arewa%20Connect%20Support`} 
-          target="_blank" 
+
+        <a
+          href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=Hello%20Arewa%20Connect%20Support`}
+          target="_blank"
           rel="noopener noreferrer"
-          style={{ 
-            display: "inline-block", 
-            background: "#25d366", 
-            color: "#fff", 
-            padding: "15px 30px", 
-            borderRadius: "50px", 
-            textDecoration: "none", 
+          style={{
+            display: "inline-block",
+            background: "#25d366",
+            color: "#fff",
+            padding: "15px 30px",
+            borderRadius: "50px",
+            textDecoration: "none",
             fontWeight: "bold",
             fontSize: "1.1rem"
           }}

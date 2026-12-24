@@ -4,6 +4,7 @@ const User = require("../models/User");
 const Product = require("../models/Product");
 const Feedback = require("../models/Feedback");
 const Visit = require("../models/Visit");
+const Testimonial = require("../models/Testimonial");
 const cloudinary = require("cloudinary").v2;
 
 const { slugify, normalizePhoneForLookup } = require("../utils");
@@ -68,12 +69,15 @@ router.get("/stats", async (req, res) => {
       todayStore,
       hourlyData,
       feedback,
+      testimonials,
       traders,
       products,
       trend7,
       trend30,
       topStoreVisits,
       topProductVisits,
+      totalTestimonials,
+      todayTestimonials,
     ] = await Promise.all([
       User.aggregate([
         { $group: { _id: "$tier", count: { $sum: 1 } } },
@@ -98,6 +102,7 @@ router.get("/stats", async (req, res) => {
         { $sort: { _id: 1 } },
       ]),
       Feedback.find({}).sort({ createdAt: -1 }).limit(50),
+      Testimonial.find({}).sort({ createdAt: -1 }).limit(50),
       User.find({}),
       Product.find({}).sort({ createdAt: -1 }).lean(), // Use .lean() for better performance
       Promise.all([
@@ -124,6 +129,8 @@ router.get("/stats", async (req, res) => {
         { $sort: { visits: -1, _id: 1 } },
         { $limit: 5 },
       ]),
+      Testimonial.countDocuments(),
+      Testimonial.countDocuments({ createdAt: { $gte: todayStart } }),
     ]);
 
     const tierMap = tierStats.reduce(
@@ -176,6 +183,8 @@ router.get("/stats", async (req, res) => {
       todayStore,
       hourlyData,
       tierStats: tierMap,
+      totalTestimonials,
+      todayTestimonials,
       daily: {
         traders: trend7[0],
         products: trend7[1],
@@ -446,6 +455,54 @@ router.delete("/trader/:id", async (req, res) => {
     res.json({ success: true, message: "Trader and products deleted." });
   } catch (err) {
     res.status(500).json({ error: "Failed to delete trader" });
+  }
+});
+
+// Testimonial management
+router.post("/testimonials", async (req, res) => {
+  try {
+    const testimonial = await Testimonial.create({
+      sellerName: req.body.sellerName,
+      businessName: req.body.businessName || "",
+      quote: req.body.quote,
+      imageUrl: req.body.imageUrl || "",
+      isActive: req.body.isActive !== false,
+      sortOrder: Number(req.body.sortOrder) || 0,
+    });
+    res.status(201).json(testimonial);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.patch("/testimonials/:id", async (req, res) => {
+  try {
+    const updates = { ...req.body };
+    if (updates.sortOrder !== undefined)
+      updates.sortOrder = Number(updates.sortOrder) || 0;
+    if (updates.isActive !== undefined)
+      updates.isActive = Boolean(updates.isActive);
+    const testimonial = await Testimonial.findByIdAndUpdate(
+      req.params.id,
+      updates,
+      { new: true, runValidators: true },
+    );
+    if (!testimonial)
+      return res.status(404).json({ error: "Testimonial not found" });
+    res.json(testimonial);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+router.delete("/testimonials/:id", async (req, res) => {
+  try {
+    const testimonial = await Testimonial.findByIdAndDelete(req.params.id);
+    if (!testimonial)
+      return res.status(404).json({ error: "Testimonial not found" });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 
